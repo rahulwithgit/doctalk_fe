@@ -28,11 +28,13 @@ export default function LoginPage() {
   } = useForm<LoginForm>()
 
   const onSubmit = async (data: LoginForm) => {
+    console.log('Login form submitted with data:', data)
     setLoading(true)
     try {
       await login(data.email, data.password)
       toast.success('Login successful!')
     } catch (error: any) {
+      console.error('Login error:', error)
       toast.error(error.message)
     } finally {
       setLoading(false)

@@ -1,14 +1,27 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Search, MapPin, Calendar, Clock, User, Stethoscope } from 'lucide-react'
 import Link from 'next/link'
+import { useAuth } from '@/contexts/AuthContext'
 
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [location, setLocation] = useState('')
   const router = useRouter()
+  const { user, loading } = useAuth()
+
+  useEffect(() => {
+    // If user is authenticated, redirect to appropriate dashboard
+    if (!loading && user) {
+      if (user.role === 'doctor') {
+        router.push('/doctor/dashboard')
+      } else if (user.role === 'patient') {
+        router.push('/patient/dashboard')
+      }
+    }
+  }, [user, loading, router])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
@@ -18,6 +31,15 @@ export default function HomePage() {
       if (location) params.append('city', location)
       router.push(`/doctors?${params.toString()}`)
     }
+  }
+
+  // Show loading while checking authentication
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center">
+        <div className="loading-spinner"></div>
+      </div>
+    )
   }
 
   return (

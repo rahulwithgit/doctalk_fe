@@ -14,8 +14,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL('/auth/login', request.url))
   }
 
-  // If accessing auth pages with token, redirect to home
+  // If accessing auth pages with token, redirect to appropriate dashboard
   if (token && (pathname.startsWith('/auth/login') || pathname.startsWith('/auth/register'))) {
+    // We can't determine the user role from the token in middleware, so redirect to home
+    // The AuthContext will handle the proper redirection based on user role
     return NextResponse.redirect(new URL('/', request.url))
   }
 

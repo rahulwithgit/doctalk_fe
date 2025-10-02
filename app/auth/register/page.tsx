@@ -77,6 +77,8 @@ export default function RegisterPage() {
   const password = watch('password')
 
   const onSubmit = async (data: RegisterForm) => {
+    console.log('Registration form submitted with data:', data)
+    
     if (data.password !== data.confirmPassword) {
       toast.error('Passwords do not match')
       return
@@ -86,9 +88,30 @@ export default function RegisterPage() {
     try {
       // Remove confirmPassword from the data
       const { confirmPassword, ...registerData } = data
+      
+      // Process doctor-specific data
+      if (data.role === 'doctor') {
+        // Ensure working hours are properly formatted
+        if (registerData.workingHours) {
+          registerData.workingHours = registerData.workingHours.map((wh: any, index: number) => ({
+            day: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'][index],
+            startTime: wh.startTime || '09:00',
+            endTime: wh.endTime || '17:00',
+            isAvailable: wh.isAvailable !== false
+          }))
+        }
+        
+        // Ensure education is properly formatted
+        if (registerData.education && registerData.education[0]) {
+          registerData.education = [registerData.education[0]].filter(edu => edu.degree && edu.institution)
+        }
+      }
+      
+      console.log('Processed registration data:', registerData)
       await registerUser(registerData)
       toast.success('Registration successful!')
     } catch (error: any) {
+      console.error('Registration error:', error)
       toast.error(error.message)
     } finally {
       setLoading(false)
@@ -352,6 +375,134 @@ export default function RegisterPage() {
                     {errors.consultationFee && (
                       <p className="mt-1 text-sm text-red-600">{errors.consultationFee.message}</p>
                     )}
+                  </div>
+                </div>
+
+                {/* Education Section */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Education
+                  </label>
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <input
+                        {...register('education.0.degree')}
+                        type="text"
+                        className="px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                        placeholder="Degree (e.g., MD, MBBS)"
+                      />
+                      <input
+                        {...register('education.0.institution')}
+                        type="text"
+                        className="px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                        placeholder="Institution"
+                      />
+                      <input
+                        {...register('education.0.year', { valueAsNumber: true })}
+                        type="number"
+                        min="1950"
+                        max="2024"
+                        className="px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                        placeholder="Year"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Location Section */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Clinic Information
+                  </label>
+                  <div className="space-y-3">
+                    <input
+                      {...register('location.clinicName')}
+                      type="text"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                      placeholder="Clinic Name (Optional)"
+                    />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <input
+                        {...register('location.address.street')}
+                        type="text"
+                        className="px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                        placeholder="Street Address"
+                      />
+                      <input
+                        {...register('location.address.city')}
+                        type="text"
+                        className="px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                        placeholder="City"
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <input
+                        {...register('location.address.state')}
+                        type="text"
+                        className="px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                        placeholder="State"
+                      />
+                      <input
+                        {...register('location.address.zipCode')}
+                        type="text"
+                        className="px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                        placeholder="ZIP Code"
+                      />
+                      <input
+                        {...register('location.address.country')}
+                        type="text"
+                        className="px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                        placeholder="Country"
+                        defaultValue="India"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Working Hours Section */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Working Hours
+                  </label>
+                  <div className="space-y-2">
+                    {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day, index) => (
+                      <div key={day} className="flex items-center space-x-4">
+                        <div className="w-24">
+                          <label className="block text-sm font-medium text-gray-700 capitalize">
+                            {day}
+                          </label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            {...register(`workingHours.${index}.isAvailable`)}
+                            type="checkbox"
+                            className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                            defaultChecked={day !== 'sunday'}
+                          />
+                          <span className="text-sm text-gray-600">Available</span>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <input
+                            {...register(`workingHours.${index}.startTime`)}
+                            type="time"
+                            className="px-2 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                            defaultValue={day === 'sunday' ? '' : '09:00'}
+                          />
+                          <span className="text-sm text-gray-600">to</span>
+                          <input
+                            {...register(`workingHours.${index}.endTime`)}
+                            type="time"
+                            className="px-2 py-1 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500"
+                            defaultValue={day === 'sunday' ? '' : '17:00'}
+                          />
+                        </div>
+                        <input
+                          {...register(`workingHours.${index}.day`)}
+                          type="hidden"
+                          value={day}
+                        />
+                      </div>
+                    ))}
                   </div>
                 </div>
 
